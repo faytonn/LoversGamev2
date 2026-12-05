@@ -422,28 +422,34 @@ namespace LoversGame
             if (done && d.Choices != null)
             {
                 float cw = 0;
-                foreach (var c in d.Choices) cw = Mathf.Max(cw, TW(c) + 26);
+                foreach (var c in d.Choices) cw = Mathf.Max(cw, TW(c) + 16);
                 cw = Mathf.Min(cw, w - 16);
-                float ch = 16, gap = 3;
+                const float gap = 3;
                 float cx = x + w - cw;
-                float cy = y - 14 - d.Choices.Length * (ch + gap);
+                float yy = y - 14;
+                var heights = new float[d.Choices.Length];
+                for (int i = 0; i < d.Choices.Length; i++)
+                {
+                    heights[i] = 5 + Lines(d.Choices[i], cw - 16) * PixelFont.LineHeight;
+                    yy -= heights[i] + gap;
+                }
                 var e = Event.current;
                 for (int i = 0; i < d.Choices.Length; i++)
                 {
-                    float yy = cy + i * (ch + gap);
+                    float ch = heights[i];
                     var r = R(cx, yy, cw, ch);
                     bool hover = r.Contains(e.mousePosition);
                     if (hover && e.type == EventType.MouseMove) d.Hover = i;
                     bool sel = d.Hover == i;
                     Panel(cx, yy, cw, ch, sel ? panelPink : panelLight);
-                    Text(cx + 6, yy + 3, (i + 1).ToString(), sel ? PinkLight : InkSoft);
-                    Text(cx + 16, yy + 3, d.Choices[i], sel ? Color.white : Ink, 1, sel ? 1 : 0);
+                    TextWrap(cx + 8, yy + 3, cw - 16, d.Choices[i], sel ? Color.white : Ink, style: sel ? 1 : 0);
                     if (hover && e.type == EventType.MouseDown && e.button == 0 && !G.Paused)
                     {
                         d.Hover = i;
                         d.Picked = i;
                         e.Use();
                     }
+                    yy += ch + gap;
                 }
             }
         }
@@ -499,13 +505,15 @@ namespace LoversGame
                 if (g.Arrow >= 0)
                 {
                     float ax = x + Mathf.Floor(w / 2f) - 21, ay = y + 21;
-                    var tex = g.Flash > 0f ? (g.FlashColor == Art.Good ? panelGold : panelDark) : panelPink;
-                    Panel(ax, ay, 43, 43, tex);
-                    Icon(ax + 5, ay + 4, Art.Arrows[g.Arrow], 3);
-                    float frac = Mathf.Clamp01(g.TimeLeft / g.Window);
-                    Bar(x + w / 2f - 50, y + 70, 100, 6, frac, frac > 0.35f ? GoodC : BadC);
+                    Panel(ax, ay, 43, 43, g.ShowingResult ? panelDark : panelPink);
+                    Icon(ax + 5, ay + 4, Art.Arrows[g.Arrow], 3, g.ShowingResult ? g.ResultColor : Color.white);
+                    if (!g.ShowingResult)
+                    {
+                        float frac = Mathf.Clamp01(g.TimeLeft / g.Window);
+                        Bar(x + w / 2f - 50, y + 70, 100, 6, frac, frac > 0.35f ? GoodC : BadC);
+                    }
                 }
-                Color fc = g.Flash > 0f ? g.FlashColor : Ink;
+                Color fc = g.ShowingResult ? g.ResultColor : Ink;
                 TextC(x + w / 2f, y + 80, g.Feedback, fc);
             }
             TextC(x + w / 2f, y + h - 13, "Arrow keys", InkSoft);
@@ -631,9 +639,13 @@ namespace LoversGame
 
         void DrawTitleCard()
         {
-            if (TitleAlpha < 0.5f) return;
-            TextC(vw / 2f, 34, "EVERYTHING GONNA BE OKAY", Color.white, 2, 2);
-            TextC(vw / 2f, 58, "IF YOU MARRY", PinkLight, 3, 2);
+            const string title = "EVERYTHING GONNA BE OKAY", subtitle = "IF YOU MARRY";
+            float top = Mathf.Floor(vh * 0.12f);
+            int scale = TW(title, 2) <= vw - 12 ? 2 : 1;
+            var accent = PinkLight;
+            accent.a = TitleAlpha;
+            TextC(vw / 2f, top, title, new Color(1f, 1f, 1f, TitleAlpha), scale, 2);
+            TextC(vw / 2f, top + 12 * scale, subtitle, accent, scale + 1, 2);
         }
 
         void DrawStory()
@@ -655,13 +667,19 @@ namespace LoversGame
 
         // ================= menus =================
 
-        void DrawTitle(float y)
+        const string GameTitle = "Everything Gonna Be Okay";
+
+        void DrawTitle(float y, int scale = 2)
         {
-            TextC(vw / 2f, y, "Everything Gonna Be Okay", Color.white, 2, 2);
-            float tw = TW("If You Marry", 3);
-            TextC(vw / 2f, y + 24, "If You Marry", Pink, 3, 2);
-            Icon(Mathf.Floor(vw / 2f - tw / 2f) - 26, y + 30, Art.Heart, 2);
-            Icon(Mathf.Floor(vw / 2f + tw / 2f) + 8, y + 30, Art.Heart, 2);
+            const string subtitle = "If You Marry";
+            TextC(vw / 2f, y, GameTitle, Color.white, scale, 2);
+            float tw = TW(subtitle, scale + 1);
+            TextC(vw / 2f, y + 12 * scale, subtitle, Pink, scale + 1, 2);
+            if (tw + 52 <= vw)
+            {
+                Icon(Mathf.Floor(vw / 2f - tw / 2f) - 26, y + 12 * scale + 6, Art.Heart, 2);
+                Icon(Mathf.Floor(vw / 2f + tw / 2f) + 8, y + 12 * scale + 6, Art.Heart, 2);
+            }
         }
 
         void DrawMainMenu()
@@ -731,24 +749,33 @@ namespace LoversGame
 
         void DrawCompleted()
         {
-            float top = 12;
-            DrawTitle(top);
-            float w = Mathf.Min(260f, vw - 16f), h = 144, x = Mathf.Floor((vw - w) / 2f), y = top + 66;
+            const string heading = "Congratulations!", message = "You and Clara got married. Everything really is going to be okay.", caption = "Clara framed your letter";
+            float w = Mathf.Min(260f, vw - 16f), x = Mathf.Floor((vw - w) / 2f);
+            string letter = G.LetterText?.Replace('\n', ' ') ?? "";
+            if (letter.Length > 90) letter = letter.Substring(0, 87) + "...";
+            int messageHeight = Lines(message, w - 24) * PixelFont.LineHeight;
+            int captionHeight = Lines(caption, w - 34) * PixelFont.LineHeight;
+            int letterHeight = letter.Length == 0 ? 0 : 14 + captionHeight + Lines("\"" + letter + "\"", w - 34) * PixelFont.LineHeight;
+            float h = 70 + messageHeight + letterHeight;
+            int titleScale = TW(GameTitle, 2) <= vw - 12 ? 2 : 1;
+            float titleHeight = titleScale == 2 ? 62 : 40;
+            float top = Mathf.Max(4f, Mathf.Floor((vh - titleHeight - h) / 2f));
+            float y = top + titleHeight;
+            DrawTitle(top, titleScale);
             Panel(x, y, w, h, panelLight);
-            TextC(x + w / 2f, y + 8, "Congratulations!", PinkDark, 2);
-            int l = TextWrap(x + 12, y + 30, w - 24, "You and Clara got married. Everything really is going to be okay.", Ink, 1, true);
-            if (!string.IsNullOrEmpty(G.LetterText))
+            int headingScale = TW(heading, 2) <= w - 16 ? 2 : 1;
+            TextC(vw / 2f, y + 8, heading, PinkDark, headingScale);
+            TextWrap(x + 12, y + 30, w - 24, message, Ink, 1, true);
+            if (letterHeight > 0)
             {
-                string t = G.LetterText.Replace('\n', ' ');
-                if (t.Length > 90) t = t.Substring(0, 87) + "...";
-                float qy = y + 32 + l * PixelFont.LineHeight;
-                Panel(x + 10, qy, w - 20, 48, panelPaper, false);
-                Text(x + 17, qy + 5, "YOUR LETTER - CLARA FRAMED IT", PinkDark);
-                TextWrap(x + 17, qy + 17, w - 34, "\"" + t + "\"", Ink);
+                float qy = y + 32 + messageHeight;
+                Panel(x + 10, qy, w - 20, letterHeight, panelPaper, false);
+                TextWrap(x + 17, qy + 5, w - 34, caption, PinkDark);
+                TextWrap(x + 17, qy + 7 + captionHeight, w - 34, "\"" + letter + "\"", Ink);
             }
-            float bw = 100;
-            if (Button(x + w / 2f - bw - 4, y + h - 28, bw, 20, "Play again", true)) G.RequestRestart(true);
-            if (Button(x + w / 2f + 4, y + h - 28, bw, 20, "Main menu", false)) G.RequestRestart(false);
+            float bw = Mathf.Min(100f, (w - 20f) / 2f);
+            if (Button(vw / 2f - bw - 4, y + h - 28, bw, 20, "Play again", true)) G.RequestRestart(true);
+            if (Button(vw / 2f + 4, y + h - 28, bw, 20, "Main menu", false)) G.RequestRestart(false);
         }
     }
 }

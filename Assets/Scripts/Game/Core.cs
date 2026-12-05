@@ -167,8 +167,8 @@ namespace LoversGame
         public int Arrow = -1;     // 0 up, 1 down, 2 left, 3 right, -1 none
         public float TimeLeft;
         public float Window;
-        public float Flash;
-        public Color FlashColor;
+        public bool ShowingResult;
+        public Color ResultColor;
         public string Feedback = "";
         public string Countdown;
     }

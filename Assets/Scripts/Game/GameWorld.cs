@@ -17,7 +17,6 @@ namespace LoversGame
         public const int MapW = 50, MapH = 36;
         public static readonly Rect TownBounds = new Rect(0f, 0f, MapW, MapH);
         public static readonly Rect RoomBounds = new Rect(-26f, 1f, 9f, 8f);
-        public static readonly Rect WeddingBounds = new Rect(58f, -2f, 22f, 18f);
 
         public static readonly Vector2 WakePos = new Vector2(-23.3f, 5.5f);
         public static readonly Vector2 MomStart = new Vector2(-20.6f, 3.7f);
@@ -28,7 +27,9 @@ namespace LoversGame
         public static readonly Vector2 FarmCenter = new Vector2(41f, 8f);
         public const float FarmRadius = 3.9f;           // chickens stay inside this
         public static readonly Vector2 CatSpot = new Vector2(45.5f, 32.1f);
-        public static readonly Vector2 WeddingCenter = new Vector2(68f, 7f);
+        public static readonly Vector2 WeddingCenter = new Vector2(96.5f, 7f);
+        static readonly Vector2 WeddingIslandCenter = WeddingCenter + Vector2.down * 0.5f;
+        static readonly Rect WeddingBounds = new Rect(WeddingIslandCenter - new Vector2(10.5f, 7.5f), new Vector2(21f, 15f));
         static readonly Vector2 ShopCounterPos = new Vector2(38.5f, 22.5f);
 
         // characters
@@ -52,6 +53,7 @@ namespace LoversGame
         Tile blockTile;
         int waterFrame;
         float waterTimer;
+        RectInt weddingWater;
         System.Random rng;
         Transform worldRoot;
 
@@ -379,27 +381,43 @@ namespace LoversGame
         void BuildWedding()
         {
             var isle = new HashSet<Vector2Int>();
-            Ellipse(isle, WeddingCenter + new Vector2(0f, -0.5f), 9.5f, 6.5f, true);
-            for (int x = 56; x <= 80; x++)
-                for (int y = -3; y <= 16; y++)
-                    waterMap.SetTile(new Vector3Int(x, y, 0), waterFrames[0]);
+            Ellipse(isle, WeddingIslandCenter, 9.5f, 6.5f, true);
             foreach (var c in isle) land.Add(c);
             foreach (var c in isle) grassMap.SetTile(V3(c), GrassTileFor(c));
             var aisle = new HashSet<Vector2Int>();
-            FillRect(aisle, 68, 1, 68, 6);
+            int aisleX = Mathf.FloorToInt(WeddingCenter.x), altarY = Mathf.FloorToInt(WeddingCenter.y);
+            FillRect(aisle, aisleX, altarY - 6, aisleX, altarY - 1);
             foreach (var c in aisle) pathMap.SetTile(V3(c), DirtTileFor(c, aisle));
-            for (int y = 2; y <= 6; y++) Obj("Aisle", Art.Cell(Art.TexFurniture, 1, 5), new Vector2(68.5f, y + 0.5f), Sort.Ground + 10);
+            for (int y = altarY - 5; y < altarY; y++)
+                Obj("Aisle", Art.Cell(Art.TexFurniture, 1, 5), new Vector2(WeddingCenter.x, y + 0.5f), Sort.Ground + 10);
             Obj("Tree", Art.TreeApple, WeddingCenter + new Vector2(-2.3f, 0.6f), null);
             Obj("Tree", Art.TreeApple, WeddingCenter + new Vector2(2.3f, 0.6f), null);
             Obj("Sunflower", Art.Sunflower, WeddingCenter + new Vector2(-1.3f, 0.4f), null);
             Obj("Sunflower", Art.Sunflower, WeddingCenter + new Vector2(1.3f, 0.4f), null);
             foreach (var c in isle)
             {
-                if (!Interior(c) || (Mathf.Abs(c.x + 0.5f - 68.5f) < 1.6f && c.y < 9)) continue;
+                if (!Interior(c) || (Mathf.Abs(c.x + 0.5f - WeddingCenter.x) < 1.6f && c.y < altarY + 2)) continue;
                 if (rng.NextDouble() < 0.4) PlaceFlower(new Vector2(c.x + (float)rng.NextDouble(), c.y + (float)rng.NextDouble()), rng.Next(Art.Flowers.Length));
             }
-            foreach (var t in new[] { new Vector2(61.5f, 9.6f), new Vector2(64f, 11.2f), new Vector2(72f, 11.2f), new Vector2(74.6f, 9.4f), new Vector2(60.2f, 4.6f), new Vector2(76f, 5f) })
-                Obj("Tree", Art.TreeBig, t, null);
+            foreach (var offset in new[] { new Vector2(4f, 4.2f), new Vector2(6.5f, 2.5f), new Vector2(7.8f, -2.2f) })
+            {
+                Obj("Tree", Art.TreeBig, WeddingCenter + offset, null);
+                Obj("Tree", Art.TreeBig, WeddingCenter + new Vector2(-offset.x, offset.y), null);
+            }
+        }
+
+        void FillWeddingWater(float halfWidth, float halfHeight)
+        {
+            int left = Mathf.Max(MapW + 2, Mathf.FloorToInt(WeddingIslandCenter.x - halfWidth));
+            int bottom = Mathf.FloorToInt(WeddingIslandCenter.y - halfHeight);
+            int right = Mathf.CeilToInt(WeddingIslandCenter.x + halfWidth);
+            int top = Mathf.CeilToInt(WeddingIslandCenter.y + halfHeight);
+            var visible = new RectInt(left, bottom, right - left, top - bottom);
+            if (visible == weddingWater) return;
+
+            foreach (var cell in visible.allPositionsWithin)
+                if (!weddingWater.Contains(cell)) waterMap.SetTile(V3(cell), waterFrames[waterFrame]);
+            weddingWater = visible;
         }
 
         // ======================= characters =======================

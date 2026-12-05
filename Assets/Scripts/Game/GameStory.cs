@@ -119,10 +119,10 @@ namespace LoversGame
             Sfx.Music(null);
             yield return Wait(0.5f);
 
-            yield return StoryLine("In this world, everyone must marry within 30 days of turning 21.");
-            yield return StoryLine("Those who fail are sent to prison.");
+            yield return StoryLine("In this town, turning 21 means you have to get married.");
+            yield return StoryLine("If you don't choose who to marry, your family chooses for you.");
             yield return StoryLine("Yesterday was your 21st birthday.");
-            yield return StoryLine("Good luck.");
+            yield return StoryLine("Mom already has someone in mind.");
 
             Teleport(Player.transform, WakePos);
             PlayerAnim.Face(Vector2.down);
@@ -153,8 +153,8 @@ namespace LoversGame
             FaceEachOther(Mom);
             if (Quest <= Quest.TalkToFriend) yield return Say("Mom", "What are you waiting for? Clara won't meet herself!");
             else if (Quest < Quest.GiveChocolate) yield return Say("Mom", "So? Did you meet Clara? Tell me everything!");
-            else if (!IsCouple) yield return Say("Mom", "I can already hear the wedding bells!");
-            else yield return Say("Mom", "A RING?! Oh, I need to sit down.");
+            else if (RingOwned) yield return Say("Mom", "A RING?! Oh, I need to sit down.");
+            else yield return Say("Mom", "I can already hear the wedding bells!");
         }
 
         IEnumerator GoOutside()
@@ -311,7 +311,7 @@ namespace LoversGame
                 case Quest.GiveFlowers: yield return ClaraFlowers(); break;
                 case Quest.GiveChocolate: yield return ClaraChocolate(); break;
                 case Quest.FindCat:
-                    yield return Say("Clara", "Any sign of my cat? He loves quiet corners behind buildings.");
+                    yield return Say("Clara", "Any sign of my cat? Try the hill behind the chocolate stand.");
                     break;
                 case Quest.ReturnCat: yield return ClaraCatAndDate(); break;
                 case Quest.WriteLoveLetter:
@@ -502,7 +502,6 @@ namespace LoversGame
                 yield return Wait(0.55f);
             }
             g.Countdown = null;
-            g.Feedback = "Dance!";
 
             int last = -1;
             for (int i = 0; i < g.Total; i++)
@@ -513,6 +512,7 @@ namespace LoversGame
                 last = a;
                 g.Arrow = a;
                 g.TimeLeft = g.Window;
+                g.Feedback = "";
                 bool answered = false;
                 float autoT = 0f;
 
@@ -522,7 +522,6 @@ namespace LoversGame
                     if (Paused) continue;
                     float dt = Time.deltaTime;
                     g.TimeLeft -= dt;
-                    g.Flash = Mathf.Max(0f, g.Flash - dt);
                     int key = ReadDanceKey();
                     if (AutoPlay) { autoT += dt; key = autoT > 0.15f ? a : -1; }
                     if (key < 0) continue;
@@ -531,8 +530,7 @@ namespace LoversGame
                     {
                         g.Correct++;
                         g.Feedback = g.Correct % 5 == 0 ? "Amazing!" : "Nice!";
-                        g.Flash = 0.25f;
-                        g.FlashColor = Art.Good;
+                        g.ResultColor = Art.Good;
                         Sfx.Play("good", 0.8f);
                         AddLove(Tuning.LoveDanceHit, Clara.Pos);
                         PlayerAnim.Face(DirOf(a));
@@ -542,8 +540,7 @@ namespace LoversGame
                     {
                         g.Mistakes++;
                         g.Feedback = "Oops!";
-                        g.Flash = 0.25f;
-                        g.FlashColor = Art.Bad;
+                        g.ResultColor = Art.Bad;
                         Sfx.Play("bad", 0.7f);
                         AddLove(Tuning.LoveDanceMiss, Clara.Pos);
                     }
@@ -552,14 +549,15 @@ namespace LoversGame
                 {
                     g.Mistakes++;
                     g.Feedback = "Miss!";
-                    g.Flash = 0.25f;
-                    g.FlashColor = Art.Bad;
+                    g.ResultColor = Art.Bad;
                     Sfx.Play("bad", 0.7f);
                     AddLove(Tuning.LoveDanceMiss, Clara.Pos);
                 }
-                g.Arrow = -1;
+                g.ShowingResult = true;
                 yield return Wait(0.22f);
+                g.ShowingResult = false;
             }
+            g.Arrow = -1;
             lastDanceCorrect = g.Correct;
             g.Feedback = g.Correct + " / " + g.Total + " steps!";
             yield return Wait(1.0f);
@@ -595,7 +593,7 @@ namespace LoversGame
         IEnumerator LetterFlow()
         {
             if (LetterWritten) { if (Quest == Quest.WriteLoveLetter) SetQuest(Quest.GiveLoveLetter); yield break; }
-            yield return Say(ME, "*takes a piece of paper out of pocket*");
+            yield return Say("", "You unfold a piece of paper.");
             LetterDraft = "";
             letterSubmitted = false;
             LetterOpen = true;
@@ -690,14 +688,11 @@ namespace LoversGame
             ben2.Face(Vector2.up);
             var farmer2 = MakeChar("FarmerGuest", WeddingCenter + new Vector2(2.8f, -3.4f), LookFarmer, false);
             farmer2.Face(Vector2.up);
-            var cashier2 = MakeChar("CashierGuest", WeddingCenter + new Vector2(4f, -2.2f), LookCashier, false);
-            cashier2.Face(Vector2.left);
+            var cashier2 = MakeChar("CashierGuest", WeddingCenter + new Vector2(0f, -4.2f), LookCashier, false);
+            cashier2.Face(Vector2.up);
             var cat2 = Prop("CatGuest", Art.Cat, WeddingCenter + new Vector2(1.4f, -0.3f), null, null, null);
             cat2.SetActive(true);
 
-            CamOverride = WeddingCenter + new Vector2(0f, -0.3f);
-            SetArea(WeddingBounds);
-            SnapCamera();
             Sfx.Music(Sfx.I.Romance);
             weddingHearts = true;
             yield return Fade(0f, 1.2f);
@@ -747,11 +742,11 @@ namespace LoversGame
                 yield return Say(ME, "Not yet.");
                 yield return Say("Ben", "I bought some for my girlfriend. She absolutely loved it!");
                 yield return Say(ME, "That's actually a good idea.");
-                yield return Say("Ben", "It's the pink building up the road to the east.");
+                yield return Say("Ben", "Look for the pink-striped stand just east of the bridge.");
                 SetQuest(Quest.VisitChocolateShop);
             }
             else if (Quest < Quest.TalkToChocolateNPC) yield return Say("Ben", "Lovely day for a walk, huh?");
-            else if (Quest <= Quest.GiveChocolate) yield return Say("Ben", "The chocolate shop is the pink one, north-east!");
+            else if (Quest <= Quest.GiveChocolate) yield return Say("Ben", "Pink-striped stand, just east of the bridge.");
             else yield return Say("Ben", "Chocolate never fails. Trust me.");
         }
 

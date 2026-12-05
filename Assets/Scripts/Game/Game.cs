@@ -215,6 +215,17 @@ namespace LoversGame
         void LateUpdate()
         {
             if (Cam == null) return;
+            if (State == GameState.Ending || State == GameState.Completed)
+            {
+                float fit = Mathf.Max(WeddingBounds.height / 2f, WeddingBounds.width / (2f * Cam.aspect));
+                int weddingZoom = Mathf.FloorToInt(Screen.height / (2f * Art.PPU * fit));
+                float halfHeight = weddingZoom > 0 ? Screen.height / (2f * Art.PPU * weddingZoom) : fit;
+                Cam.orthographicSize = halfHeight;
+                Cam.transform.position = new Vector3(WeddingIslandCenter.x, WeddingIslandCenter.y, -10f);
+                FillWeddingWater(halfHeight * Cam.aspect, halfHeight);
+                return;
+            }
+
             int zoom = Mathf.Max(1, Mathf.RoundToInt(Screen.height / (14f * Art.PPU)));
             Cam.orthographicSize = Screen.height / (2f * Art.PPU * zoom);
 
