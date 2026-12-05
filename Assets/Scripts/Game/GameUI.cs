@@ -53,16 +53,11 @@ namespace LoversGame
         public void Notify(string title, string text) { notes.Add(new Note { Title = title, Text = text }); }
         public void Banner(string text) { notes.Add(new Note { Title = "", Text = text, Big = true }); }
 
-        string areaName;
-        float areaT = 99f;
-        public void ShowArea(string name) { areaName = name; areaT = 0f; }
-
         void Update()
         {
             if (G == null) return;
             displayLove = Mathf.MoveTowards(displayLove, G.Love, Time.unscaledDeltaTime * 45f);
             caretTimer += Time.unscaledDeltaTime;
-            areaT += Time.deltaTime;
             for (int i = floats.Count - 1; i >= 0; i--)
             {
                 floats[i].T += Time.deltaTime;
@@ -301,7 +296,6 @@ namespace LoversGame
             DrawFloaters();
             if (worldUi && !G.Busy && !G.Paused) DrawPrompt();
             if (HudVisible && playing) DrawHud();
-            if (worldUi) DrawArea();
             if (G.Flower != null) DrawFlowerGame();
             if (G.DanceG != null) DrawDanceGame();
             if (ShowRing) DrawRing();
@@ -358,16 +352,6 @@ namespace LoversGame
             Text(x + 17, y + 3, f.Prompt, Ink);
         }
 
-        void DrawArea()
-        {
-            if (areaName == null || areaT > 2.4f || areaT < 0.05f) return;
-            float y = vh - 92 + (areaT < 0.15f ? 3 : 0);
-            float w = TW(areaName, 2) + 24;
-            float x = Mathf.Floor((vw - w) / 2f);
-            Box(x + 6, y + 21, w - 12, 1, new Color(1f, 1f, 1f, 0.8f));
-            TextC(vw / 2f, y + 2, areaName, Cream, 2, 2);
-        }
-
         // ================= HUD =================
 
         void DrawHud()
@@ -411,12 +395,6 @@ namespace LoversGame
                     y += 13;
                 }
                 if (letterHint) Text(qx + 8, y, "Press L to write it", PinkDark);
-            }
-
-            if (!G.Dlg.Active && !G.LetterOpen)
-            {
-                float kw = KeyCap(4, vh - 18, "Esc");
-                Text(4 + kw + 4, vh - 16, "Pause", Color.white, 1, 2);
             }
         }
 
@@ -660,8 +638,9 @@ namespace LoversGame
 
         void DrawStory()
         {
-            if (StoryAlpha < 0.15f) return;
-            var c = new Color(1f, 0.96f, 0.9f, StoryAlpha < 0.6f ? 0.5f : 1f);
+            if (StoryAlpha <= 0f) return;
+            float opacity = Mathf.SmoothStep(0f, 1f, StoryAlpha);
+            var c = new Color(1f, 0.96f, 0.9f, opacity);
             int lines = Lines(StoryText, vw - 60, 2);
             float y = Mathf.Floor(vh / 2f - lines * PixelFont.LineHeight);
             TextWrap(30, y, vw - 60, StoryText, c, 2, true);

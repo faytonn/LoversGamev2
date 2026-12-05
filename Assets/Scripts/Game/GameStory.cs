@@ -413,6 +413,7 @@ namespace LoversGame
             Vector2 pStart = ParkWalkStart + new Vector2(0f, 0.35f);
             Vector2 cStart = ParkWalkStart + new Vector2(0f, -0.35f);
             Teleport(Player.transform, pStart);
+            Clara.Seated = false;
             Teleport(Clara.transform, cStart);
             SetArea(TownBounds);
             CamOverride = ParkWalkStart + new Vector2(2.5f, 0.5f);
@@ -470,6 +471,7 @@ namespace LoversGame
             yield return Fade(1f, 0.6f);
             Teleport(Clara.transform, ClaraHome);
             Clara.Face(Vector2.down);
+            Clara.Seated = true;
             ClaraCat.SetActive(true);
             CamOverride = null;
             Player.SetScripted(false);
@@ -675,6 +677,7 @@ namespace LoversGame
             UI.HudVisible = false;
             Player.SetScripted(true);
             Teleport(Player.transform, WeddingCenter + new Vector2(-0.5f, 0.1f));
+            Clara.Seated = false;
             Teleport(Clara.transform, WeddingCenter + new Vector2(0.5f, 0.1f));
             PlayerAnim.Face(Vector2.down);
             Clara.Face(Vector2.down);

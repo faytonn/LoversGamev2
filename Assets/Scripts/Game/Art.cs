@@ -21,7 +21,8 @@ namespace LoversGame
         public static Sprite Bed, Table, Chair, Clock, Plant, Rug, SmallRug, Picture, Dresser;
         public static Sprite FencePost, ChickenHouse;
         public static Sprite Heart, Coin, Chocolate, Ring, Letter, Cat, Bow, StrawHat, ChefHat, Sparkle;
-        public static Sprite Floor, WallStrip, Bench, Counter, Arch, Home, Shop, Shadow, Pixel;
+        public static Sprite Floor, WallStrip, Bench, Counter, Arch, Home, Shadow, Pixel;
+        public static Sprite ShopAwning;
         public static Sprite[] Arrows;     // 0 up, 1 down, 2 left, 3 right
         public static Texture2D White, Panel, PanelPink, PanelPaper, PanelDark;
         public static Texture2D TexChar, TexChicken, TexGrass, TexBiome, TexFurniture, TexFences, TexWater, TexDirt,
@@ -316,9 +317,9 @@ namespace LoversGame
             WallStrip = MakeWallStrip();
             Bench = MakeBench();
             Counter = MakeCounter();
+            ShopAwning = MakeShopAwning();
             Arch = MakeArch();
-            Home = MakeBuilding(false);
-            Shop = MakeBuilding(true);
+            Home = MakeHome();
         }
 
         static Texture2D MakePanel(Color32 border, Color32 hi, Color32 fill, Color32 shade)
@@ -389,16 +390,43 @@ namespace LoversGame
 
         static Sprite MakeCounter()
         {
-            var c = new PixelCanvas(32, 18);
+            const int width = 56;
+            var c = new PixelCanvas(width, 18);
             var ink = H("#5a3a3a");
-            c.Fill(0, 0, 32, 18, H("#f29bb2"));
-            for (int x = 0; x < 32; x += 6) c.Fill(x, 0, 3, 13, H("#ffd0dc"));
-            c.Fill(0, 12, 32, 6, H("#a8724a"));
-            c.Fill(0, 16, 32, 1, H("#c9925f"));
-            c.Outline(0, 0, 32, 18, ink);
-            c.Fill(0, 12, 32, 1, ink);
-            // a few chocolates on the counter
-            c.Fill(5, 14, 4, 3, H("#6b3d25")); c.Fill(12, 14, 4, 3, H("#8a5434")); c.Fill(22, 14, 5, 3, H("#ff6f9a"));
+            c.Fill(2, 0, width - 4, 13, H("#b95b78"));
+            c.Fill(4, 2, width - 8, 9, H("#e98ba3"));
+            for (int x = 9; x < width - 4; x += 7) c.Fill(x, 2, 1, 9, H("#cc6b88"));
+            c.Outline(2, 0, width - 4, 13, ink);
+            c.Fill(0, 12, width, 6, H("#c08a5a"));
+            c.Fill(1, 16, width - 2, 1, H("#e7b684"));
+            c.Outline(0, 12, width, 6, ink);
+            c.Fill(6, 14, 12, 2, H("#94623c"));
+            c.Fill(width - 18, 14, 12, 2, H("#94623c"));
+            return c.ToSprite(0.5f, 0f);
+        }
+
+        static Sprite MakeShopAwning()
+        {
+            var c = new PixelCanvas(60, 43);
+            var ink = H("#5a3a3a");
+            foreach (int x in new[] { 4, 53 })
+            {
+                c.Fill(x, 0, 3, 35, ink);
+                c.Fill(x + 1, 1, 1, 33, H("#c08a5a"));
+            }
+            for (int x = 1; x < 59; x++)
+            {
+                bool pink = (x - 1) / 5 % 2 == 0;
+                Color32 stripe = pink ? H("#f29bb2") : H("#fff1d6");
+                Color32 hem = pink ? H("#c96e8c") : H("#dcc4a1");
+                int top = x < 3 || x > 56 ? 38 : 41;
+                c.Fill(x, 34, 1, top - 33, stripe);
+                c.Set(x, 33, hem);
+                if ((x - 1) % 5 < 4) c.Set(x, 32, hem);
+            }
+            c.Fill(3, 42, 54, 1, ink);
+            c.Fill(0, 34, 1, 5, ink);
+            c.Fill(59, 34, 1, 5, ink);
             return c.ToSprite(0.5f, 0f);
         }
 
@@ -431,15 +459,15 @@ namespace LoversGame
             return c.ToSprite(0.5f, 0f);
         }
 
-        static Sprite MakeBuilding(bool shop)
+        static Sprite MakeHome()
         {
             var c = new PixelCanvas(80, 80);
             Color32 ink = H("#5a3a3a");
-            Color32 wall = shop ? H("#f6dfc0") : H("#e2b27a");
-            Color32 wallLine = shop ? H("#dcbb94") : H("#c08f5c");
-            Color32 roof = shop ? H("#e98ba3") : H("#b9714b");
-            Color32 roofDark = shop ? H("#b95b78") : H("#8a4f34");
-            Color32 roofLight = shop ? H("#f7b6c6") : H("#d38e61");
+            Color32 wall = H("#e2b27a");
+            Color32 wallLine = H("#c08f5c");
+            Color32 roof = H("#b9714b");
+            Color32 roofDark = H("#8a4f34");
+            Color32 roofLight = H("#d38e61");
 
             // walls
             c.Fill(6, 2, 68, 34, wall);
@@ -474,51 +502,25 @@ namespace LoversGame
             c.Fill(43, 13, 2, 2, H("#ffcf4d"));
 
             // windows
-            DrawWindow(c, 12, 13, ink, shop);
-            DrawWindow(c, 54, 13, ink, shop);
+            DrawWindow(c, 12, 13, ink);
+            DrawWindow(c, 54, 13, ink);
 
-            if (shop)
-            {
-                // striped awning over the door
-                for (int x = 27; x < 53; x++)
-                {
-                    Color32 col = ((x - 27) / 4) % 2 == 0 ? H("#ff7aa2") : H("#fff1d6");
-                    c.Fill(x, 26, 1, 5, col);
-                    if (((x - 27) / 2) % 2 == 0) c.Set(x, 25, col);
-                }
-                c.Fill(27, 31, 26, 1, ink);
-                // heart sign on the roof
-                c.Fill(28, 41, 24, 14, H("#7a4a2e"));
-                c.Outline(28, 41, 24, 14, ink);
-                string[] heart = { ".pp.pp.", "ppppppp", "ppppppp", ".ppppp.", "..ppp..", "...p..." };
-                for (int r = 0; r < heart.Length; r++)
-                    for (int x = 0; x < heart[r].Length; x++)
-                        if (heart[r][x] == 'p') c.Set(36 + x, 51 - r, H("#ff6f9a"));
-            }
-            else
-            {
-                // chimney
-                c.Fill(58, 68, 9, 12, H("#a35d4b"));
-                c.Outline(58, 68, 9, 12, ink);
-                c.Fill(59, 73, 7, 1, H("#7d4436"));
-                // flower boxes
-                c.Fill(11, 11, 17, 2, H("#7a4a2e"));
-                c.Fill(53, 11, 17, 2, H("#7a4a2e"));
-                for (int x = 12; x < 27; x += 3) { c.Set(x, 13, H("#ff6f9a")); c.Set(x + 42, 13, H("#ffcf4d")); }
-            }
+            // chimney
+            c.Fill(58, 68, 9, 12, H("#a35d4b"));
+            c.Outline(58, 68, 9, 12, ink);
+            c.Fill(59, 73, 7, 1, H("#7d4436"));
+            // flower boxes
+            c.Fill(11, 11, 17, 2, H("#7a4a2e"));
+            c.Fill(53, 11, 17, 2, H("#7a4a2e"));
+            for (int x = 12; x < 27; x += 3) { c.Set(x, 13, H("#ff6f9a")); c.Set(x + 42, 13, H("#ffcf4d")); }
             return c.ToSprite(0.5f, 0f);
         }
 
-        static void DrawWindow(PixelCanvas c, int x, int y, Color32 ink, bool shop)
+        static void DrawWindow(PixelCanvas c, int x, int y, Color32 ink)
         {
             c.Fill(x, y, 15, 12, H("#a9dbe8"));
             c.Fill(x + 2, y + 8, 3, 1, H("#e8f8ff"));
             c.Fill(x + 2, y + 7, 1, 2, H("#e8f8ff"));
-            if (shop)
-            {
-                c.Fill(x + 2, y + 1, 4, 3, H("#6b3d25"));
-                c.Fill(x + 8, y + 1, 5, 3, H("#ff6f9a"));
-            }
             c.Fill(x + 7, y, 1, 12, ink);
             c.Fill(x, y + 6, 15, 1, ink);
             c.Outline(x, y, 15, 12, ink);

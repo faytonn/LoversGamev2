@@ -171,7 +171,6 @@ namespace LoversGame
                 CamOverride = new Vector2(23f + Mathf.Sin(Time.time * 0.08f) * 10f, 16f + Mathf.Sin(Time.time * 0.05f) * 3f);
 
             AnimateWater();
-            if (State == GameState.Playing && !Paused && UI.HudVisible) AreaCheck();
 
             bool free = State == GameState.Playing && !Paused && !busy;
             if (Player != null)
@@ -193,20 +192,7 @@ namespace LoversGame
             CatHint();
         }
 
-        string currentArea;
-
-        void AreaCheck()
-        {
-            string found = null;
-            foreach (var a in Areas) if (a.R.Contains(PlayerPos)) { found = a.Name; break; }
-            if (found != currentArea)
-            {
-                currentArea = found;
-                if (found != null) UI.ShowArea(found);
-            }
-        }
-
-                Interactable FindFocus()
+        Interactable FindFocus()
         {
             Vector2 p = PlayerPos;
             Interactable best = null;

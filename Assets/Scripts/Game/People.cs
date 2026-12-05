@@ -40,6 +40,8 @@ namespace LoversGame
             return res;
         }
 
+        public static Sprite BuildSeated(Look look) => Frame(look, 0, 0, seated: true);
+
         static Color32 Shade(Color32 c, float k = 0.78f)
         {
             return new Color32((byte)(c.r * k), (byte)(c.g * k), (byte)(c.b * k), c.a);
@@ -55,7 +57,7 @@ namespace LoversGame
             return new Color32((byte)Mathf.Min(255, skin.r + 10), (byte)(skin.g * 0.78f), (byte)(skin.b * 0.8f), 255);
         }
 
-        static Sprite Frame(Look l, int dir, int frame)
+        static Sprite Frame(Look l, int dir, int frame, bool seated = false)
         {
             var g = new Color32[W * H];
             // Top-left coordinates, shifted down 1 row so the outline fits above hats/buns.
@@ -80,7 +82,12 @@ namespace LoversGame
             Color32 legShade = l.Dress ? Shade(l.Skin) : pantsD;
 
             // ---------- legs ----------
-            if (!side)
+            if (seated)
+            {
+                Rect(4, 17, 3, 2, legColor); Rect(9, 17, 3, 2, legColor);
+                Rect(4, 19, 3, 1, l.Shoes); Rect(9, 19, 3, 1, l.Shoes);
+            }
+            else if (!side)
             {
                 int lShoe = walk == -1 ? 17 : 18;
                 int rShoe = walk == 1 ? 17 : 18;
@@ -104,12 +111,16 @@ namespace LoversGame
             }
 
             // ---------- body ----------
-            int b = bob;
+            int b = seated ? 3 : bob;
             if (!side)
             {
                 Rect(4, 10 + b, 8, 5, l.Shirt);
                 Rect(4, 14 + b, 8, 1, shirtD);
-                if (l.Dress) { Rect(3, 15, 10, 2, l.Shirt); Rect(3, 16, 10, 1, shirtD); }
+                if (l.Dress)
+                {
+                    int hem = seated ? 16 : 15;
+                    Rect(3, hem, 10, 2, l.Shirt); Rect(3, hem + 1, 10, 1, shirtD);
+                }
                 // arms swing opposite to legs
                 int lHand = 14 + b - (walk == 1 ? 1 : 0);
                 int rHand = 14 + b - (walk == -1 ? 1 : 0);

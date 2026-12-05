@@ -16,19 +16,20 @@ namespace LoversGame
     {
         public const int MapW = 50, MapH = 36;
         public static readonly Rect TownBounds = new Rect(0f, 0f, MapW, MapH);
-        public static readonly Rect RoomBounds = new Rect(-26f, 1f, 8f, 8f);
+        public static readonly Rect RoomBounds = new Rect(-26f, 1f, 9f, 8f);
         public static readonly Rect WeddingBounds = new Rect(58f, -2f, 22f, 18f);
 
         public static readonly Vector2 WakePos = new Vector2(-23.3f, 5.5f);
         public static readonly Vector2 MomStart = new Vector2(-20.6f, 3.7f);
         public static readonly Vector2 RoomDoorInside = new Vector2(-22.5f, 4.0f);
         public static readonly Vector2 HomeDoorOutside = new Vector2(7.5f, 21.2f);
-        public static readonly Vector2 ClaraHome = new Vector2(22.5f, 26.7f);
+        public static readonly Vector2 ClaraHome = new Vector2(22.5f, 24.875f);
         public static readonly Vector2 ParkWalkStart = new Vector2(12.5f, 10f);
         public static readonly Vector2 FarmCenter = new Vector2(41f, 8f);
         public const float FarmRadius = 3.9f;           // chickens stay inside this
         public static readonly Vector2 CatSpot = new Vector2(45.5f, 32.1f);
         public static readonly Vector2 WeddingCenter = new Vector2(68f, 7f);
+        static readonly Vector2 ShopCounterPos = new Vector2(38.5f, 22.5f);
 
         // characters
         public CharacterAnim Mom, Friend, Clara, Ben, Cashier, Farmer;
@@ -36,9 +37,6 @@ namespace LoversGame
         public Interactable BedroomDoorI, HomeDoorI, FlowerI, ClaraI, FriendI, BenI, ShopI, FarmerI, CatI, MomI;
         public GameObject CatObj, ClaraCat;
         public readonly List<Chicken> Chickens = new List<Chicken>();
-
-        public struct Area { public Rect R; public string Name; }
-        public readonly List<Area> Areas = new List<Area>();
 
         Tilemap waterMap, grassMap, pathMap, overlayMap, blockMap;
         readonly HashSet<Vector2Int> land = new HashSet<Vector2Int>();
@@ -149,19 +147,8 @@ namespace LoversGame
 
             // ---- buildings ----
             House("Home", 5, 22, 5, 2, new[] { 1, 3 }, true);
-            House("Cocoa Corner", 36, 22, 7, 4, new[] { 1, 2, 5 }, false);
             HomeDoorI = AddInteract(new GameObject("HomeDoor"), new Vector2(7.5f, 22.2f), "Go inside", 0.9f, null, () => Run(GoInside()), 1.1f);
-
-            // ---- shop front: a little stall on the street ----
-            Reserve(34, 20, 44, 29);
-            var stall = Obj("Stall", Art.Cell(Art.TexFurniture, 3, 3, 1, 1, 0.5f, 0f), new Vector2(38.5f, 21.05f), null, new Vector2(0.9f, 0.45f), new Vector2(0f, 0.22f));
-            var goods = Obj("Goods", Art.Cell(Art.TexFurniture, 5, 0, 1, 1, 0.5f, 0f), new Vector2(38.5f, 21.6f), null);
-            goods.GetComponent<SpriteRenderer>().sortingOrder = Sort.Order(21.05f) + 1;
-            Obj("Chest", Art.Rect(Art.TexChest, 15, 17, 18, 16, 0.5f, 0f), new Vector2(37.2f, 21.3f), null, new Vector2(0.8f, 0.4f), new Vector2(0f, 0.2f));
-            Obj("Pot", Art.Cell(Art.TexFurniture, 3, 0, 1, 1, 0.5f, 0f), new Vector2(42.9f, 21.6f), null, new Vector2(0.6f, 0.3f), new Vector2(0f, 0.15f));
-            Obj("Pot", Art.Cell(Art.TexFurniture, 4, 0, 1, 1, 0.5f, 0f), new Vector2(43.8f, 21.6f), null, new Vector2(0.6f, 0.3f), new Vector2(0f, 0.15f));
-            ShopI = AddInteract(stall, Vector2.zero, "Shop", 1.3f, null, () => Run(ShopTalk()), 2.0f);
-            ShopI.Offset = new Vector2(0f, 0.2f);
+            BuildShop();
 
             // ---- town square ----
             Reserve(17, 21, 27, 29);
@@ -169,6 +156,8 @@ namespace LoversGame
             Tree(new Vector2(26.0f, 27.4f), Art.TreeApple);
             Obj("Log", Art.Cell(Art.TexBiome, 5, 2, 1, 1, 0.5f, 0.15f), new Vector2(20.8f, 26.4f), null, new Vector2(0.9f, 0.4f), new Vector2(0f, 0.1f));
             Obj("Pot", Art.Cell(Art.TexFurniture, 3, 0, 1, 1, 0.5f, 0f), new Vector2(24.4f, 26.3f), null, new Vector2(0.6f, 0.3f), new Vector2(0f, 0.15f));
+            Obj("ClaraBench", Art.Bench, ClaraHome + Vector2.down * (4f / Art.PPU), Sort.Order(ClaraHome.y) - 1,
+                new Vector2(1.25f, 0.42f), new Vector2(0f, 0.25f));
             foreach (var p in new[] { new Vector2(18.4f, 25.2f), new Vector2(18.5f, 23.6f), new Vector2(26.6f, 25.3f), new Vector2(26.5f, 23.4f), new Vector2(21.6f, 28.5f), new Vector2(23.6f, 28.6f) })
                 PlaceFlower(p, rng.Next(Art.Flowers.Length));
 
@@ -288,14 +277,30 @@ namespace LoversGame
                 else Obj("Rock", Art.RockSmall, p, Sort.GroundDecor);
             }
             FlushBlocked();
+        }
 
-            Areas.Add(new Area { R = new Rect(2, 20, 11, 11), Name = "Home" });
-            Areas.Add(new Area { R = new Rect(15, 21, 15, 10), Name = "Town Square" });
-            Areas.Add(new Area { R = new Rect(34, 19, 14, 10), Name = "Cocoa Corner" });
-            Areas.Add(new Area { R = new Rect(41, 29, 7, 5), Name = "Windy Hill" });
-            Areas.Add(new Area { R = new Rect(0, 10, 12, 9), Name = "Flower Meadow" });
-            Areas.Add(new Area { R = new Rect(8, 1, 14, 11), Name = "Lily Pond Park" });
-            Areas.Add(new Area { R = new Rect(24, 1, 24, 13), Name = "Sunny Farm" });
+        void BuildShop()
+        {
+            Reserve(34, 20, 44, 29);
+
+            const int buildingWidth = 4;
+            House("Shop Building", ShopCounterPos.x - buildingWidth / 2f, ShopCounterPos.y + 3f,
+                buildingWidth, 2, new[] { 1 }, false, roofRows: 3);
+
+            int order = Sort.Order(ShopCounterPos.y);
+            Obj("Shop Awning", Art.ShopAwning, ShopCounterPos, order - 1);
+            var counter = Obj("Shop Counter", Art.Counter, ShopCounterPos, order,
+                new Vector2(3.5f, 0.5f), new Vector2(0f, 0.25f));
+            Obj("Chocolate Display", Art.Chocolate, ShopCounterPos + new Vector2(-1f, 1.125f), order + 1);
+            Obj("Ring Display", Art.Ring, ShopCounterPos + new Vector2(1f, 1.125f), order + 1);
+
+            Obj("Supply Chest", Art.Rect(Art.TexChest, 15, 17, 18, 16, 0.5f, 0f), ShopCounterPos + new Vector2(-3f, 1f), null,
+                new Vector2(0.8f, 0.4f), new Vector2(0f, 0.2f));
+            Obj("Shop Planter", Art.Plant, ShopCounterPos + new Vector2(3f, 0.75f), null,
+                new Vector2(0.6f, 0.35f), new Vector2(0f, 0.17f));
+
+            ShopI = AddInteract(counter, Vector2.zero, "Shop", 1.3f, null, () => Run(ShopTalk()), 1.9f);
+            ShopI.Offset = new Vector2(0f, -0.25f);
         }
 
         void PaintHill()
@@ -341,14 +346,15 @@ namespace LoversGame
 
         void BuildRoom()
         {
-            int x0 = -26, x1 = -19, y0 = 2, y1 = 7;
+            int x0 = (int)RoomBounds.xMin, x1 = (int)RoomBounds.xMax - 1;
+            int y0 = 2, y1 = 7;
             for (int x = x0; x <= x1; x++)
                 for (int y = y0; y <= y1; y++)
                 {
                     int col = x == x0 ? 0 : x == x1 ? 2 : 1;
                     int row = y == y1 ? 1 : y == y0 ? 3 : 2;   // Wooden House box: top wall / floor / front wall
                     Sprite s = Art.Cell(Art.TexHouse, col, row);
-                    if (y == y1 && (x == -24 || x == -21)) s = Art.Cell(Art.TexHouse, 1, 0);   // windows
+                    if (y == y1 && (x == -24 || x == -20)) s = Art.Cell(Art.TexHouse, 1, 0);   // windows
                     pathMap.SetTile(new Vector3Int(x, y, 0), TileFromSprite(s));
                     if (x == -23 && y == y0) overlayMap.SetTile(new Vector3Int(x, y, 0), TileFromSprite(Art.Cell(Art.TexHouse, 3, 1)));
                     if (x == x0 || x == x1 || y == y0 || y == y1) blockMap.SetTile(new Vector3Int(x, y, 0), blockTile);
@@ -358,12 +364,12 @@ namespace LoversGame
             Obj("Dresser", Art.Cell(Art.TexFurniture, 3, 2, 1, 1, 0.5f, 0f), new Vector2(-23.0f, 6.05f), null, new Vector2(0.9f, 0.5f), new Vector2(0f, 0.25f));
             var lamp = Obj("Lamp", Art.Cell(Art.TexFurniture, 5, 1, 1, 1, 0.5f, 0f), new Vector2(-23.0f, 6.7f), null);
             lamp.GetComponent<SpriteRenderer>().sortingOrder = Sort.Order(6.05f) + 1;
-            Obj("Plant", Art.Cell(Art.TexFurniture, 3, 0, 1, 1, 0.5f, 0f), new Vector2(-20.4f, 6.05f), null, new Vector2(0.6f, 0.35f), new Vector2(0f, 0.17f));
-            Obj("Table", Art.Cell(Art.TexFurniture, 3, 3, 1, 1, 0.5f, 0f), new Vector2(-20.5f, 4.4f), null, new Vector2(0.9f, 0.5f), new Vector2(0f, 0.25f));
-            Obj("Chair", Art.Cell(Art.TexFurniture, 4, 2, 1, 1, 0.5f, 0f), new Vector2(-21.4f, 4.4f), null, new Vector2(0.6f, 0.35f), new Vector2(0f, 0.17f));
+            Obj("Plant", Art.Cell(Art.TexFurniture, 3, 0, 1, 1, 0.5f, 0f), new Vector2(-20.0f, 6.1f), null, new Vector2(0.6f, 0.35f), new Vector2(0f, 0.17f));
+            // Keep the walk from the doorway to the bed clear for Mom's intro.
+            Obj("Table", Art.Cell(Art.TexFurniture, 3, 3, 1, 1, 0.5f, 0f), new Vector2(-18.75f, 5.2f), null, new Vector2(0.9f, 0.5f), new Vector2(0f, 0.25f));
+            Obj("Chair", Art.Cell(Art.TexFurniture, 4, 2, 1, 1, 0.5f, 0f), new Vector2(-18.75f, 4.15f), null, new Vector2(0.6f, 0.35f), new Vector2(0f, 0.17f));
             Obj("Clock", Art.Cell(Art.TexFurniture, 6, 3), new Vector2(-22.0f, 7.5f), Sort.Ground + 10);
-            Obj("Picture", Art.Cell(Art.TexFurniture, 1, 0), new Vector2(-25.0f, 7.5f), Sort.Ground + 10);
-            Obj("Rug", Art.Rect(Art.TexFurniture, 84, 80, 24, 16), new Vector2(-22.5f, 4.6f), Sort.Ground + 10);
+            Obj("Rug", Art.Rect(Art.TexFurniture, 84, 80, 24, 16), new Vector2(-22f, 4.45f), Sort.Ground + 10);
 
             BedroomDoorI = AddInteract(new GameObject("BedroomDoor"), new Vector2(-22.5f, 3.15f), "Go outside", 0.8f, null, () => Run(GoOutside()), 1.0f);
         }
@@ -416,12 +422,14 @@ namespace LoversGame
             FriendI = AddInteract(Friend.gameObject, Vector2.zero, "Talk", 1.4f, null, () => Run(FriendTalk()));
 
             Clara = MakeChar("Clara", ClaraHome, LookClara, true);
-            ClaraI = AddInteract(Clara.gameObject, Vector2.zero, "Talk", 1.4f, null, () => Run(ClaraTalk()));
+            Clara.SeatedSprite = People.BuildSeated(LookClara);
+            Clara.Seated = true;
+            ClaraI = AddInteract(Clara.gameObject, Vector2.zero, "Talk", 1.4f, null, () => Run(ClaraTalk()), 1.4f);
 
             Ben = MakeChar("Ben", new Vector2(28.5f, 22.5f), LookBen, true);
             BenI = AddInteract(Ben.gameObject, Vector2.zero, "Talk", 1.4f, null, () => Run(BenTalk()));
 
-            Cashier = MakeChar("Cashier", new Vector2(38.5f, 21.8f), LookCashier, false);
+            Cashier = MakeChar("Cashier", ShopCounterPos + Vector2.up * 0.6875f, LookCashier, false);
 
             Farmer = MakeChar("Farmer", new Vector2(35.2f, 9.9f), LookFarmer, true);
             FarmerI = AddInteract(Farmer.gameObject, Vector2.zero, "Talk", 1.4f, null, () => Run(FarmerTalk()));
@@ -468,9 +476,9 @@ namespace LoversGame
 
         // ======================= building blocks =======================
 
-        // A Sprout Lands house: five roof rows over a front wall with a door and windows.
-        // (x0, yBase) = bottom-left cell of the front wall; w = width in cells (edge cells are partial).
-        void House(string name, int x0, int yBase, int w, int door, int[] windows, bool chimney)
+        // A Sprout Lands house with a front wall, door and windows.
+        // (x0, yBase) is the bottom-left of the front wall. Width is in tiles.
+        void House(string name, float x0, float yBase, int w, int door, int[] windows, bool chimney, int roofRows = 5)
         {
             var root = new GameObject(name);
             root.transform.SetParent(worldRoot);
@@ -483,14 +491,19 @@ namespace LoversGame
                 Piece(root, Art.Cell(Art.TexHouse, col, 3), new Vector2(x, yBase + 0.5f), order);
                 if (cx == door) Piece(root, Art.Cell(Art.TexHouse, 3, 1), new Vector2(x, yBase + 0.5f), order + 1);
                 else if (Array.IndexOf(windows, cx) >= 0) Piece(root, Art.Cell(Art.TexHouse, 1, 0), new Vector2(x, yBase + 0.5f), order + 1);
-                for (int r = 0; r < 5; r++)
-                    Piece(root, Art.Cell(Art.TexRoof, col, 4 - r), new Vector2(x, eaves + r + 0.5f), order + 2);
+                for (int r = 0; r < roofRows; r++)
+                {
+                    int row = r == roofRows - 1 ? 0 : 4 - r;
+                    Piece(root, Art.Cell(Art.TexRoof, col, row), new Vector2(x, eaves + r + 0.5f), order + 2);
+                }
             }
-            if (chimney) Piece(root, Art.Cell(Art.TexRoof, 6, 0), new Vector2(x0 + w - 1.5f, eaves + 4.1f), order + 3);
+            if (chimney) Piece(root, Art.Cell(Art.TexRoof, 6, 0), new Vector2(x0 + w - 1.5f, eaves + roofRows - 0.9f), order + 3);
+            float depth = roofRows + 0.2f;
             var bc = root.AddComponent<BoxCollider2D>();
-            bc.offset = new Vector2(x0 + w / 2f, yBase + 2.6f);
-            bc.size = new Vector2(w - 0.7f, 5.2f);
-            Reserve(x0 - 1, yBase - 1, x0 + w, yBase + 6);
+            bc.offset = new Vector2(x0 + w / 2f, yBase + depth / 2f);
+            bc.size = new Vector2(w - 0.7f, depth);
+            Reserve(Mathf.FloorToInt(x0) - 1, Mathf.FloorToInt(yBase) - 1,
+                Mathf.FloorToInt(x0 + w), Mathf.FloorToInt(yBase + roofRows) + 1);
         }
 
         void Piece(GameObject parent, Sprite s, Vector2 pos, int order)
