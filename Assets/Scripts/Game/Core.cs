@@ -75,7 +75,7 @@ namespace LoversGame
             switch (q)
             {
                 case Quest.LeaveHome: return "Leave home and meet Clara.";
-                case Quest.TalkToFriend: return "Head into town to meet Clara.";
+                case Quest.TalkToFriend: return "Talk to Theo on the way into town.";
                 case Quest.CollectFlowers: return "Find flowers for Clara.";
                 case Quest.GiveFlowers: return "Give the flowers to Clara.";
                 case Quest.TalkToChocolateNPC: return "Explore the town.";

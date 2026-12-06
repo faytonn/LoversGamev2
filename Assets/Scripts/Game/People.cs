@@ -42,6 +42,35 @@ namespace LoversGame
 
         public static Sprite BuildSeated(Look look) => Frame(look, 0, 0, seated: true);
 
+        public static Sprite BuildResting(Look look, bool awake)
+        {
+            var pose = new PixelCanvas(16, 24);
+
+            // Head on the pillow, with the blanket pulled up to the shoulders.
+            pose.Fill(4, 15, 8, 8, Outline);
+            pose.Fill(3, 17, 10, 4, Outline);
+            pose.Fill(4, 16, 8, 6, look.Skin);
+            pose.Fill(4, 20, 8, 2, look.Hair);
+            pose.Fill(5, 22, 6, 1, look.Hair);
+            pose.Fill(4, 19, 3, 1, look.Hair);
+            pose.Set(11, 19, look.Hair);
+            pose.Fill(5, 21, 3, 1, Light(look.Hair));
+            pose.Set(4, 17, Blush(look.Skin));
+            pose.Set(11, 17, Blush(look.Skin));
+            pose.Fill(5, 18, awake ? 1 : 2, 1, Eye);
+            pose.Fill(awake ? 10 : 9, 18, awake ? 1 : 2, 1, Eye);
+            pose.Fill(7, 14, 2, 2, look.Skin);
+
+            pose.Fill(3, 0, 10, 15, Art.Hex("#ab727d"));
+            pose.Fill(2, 2, 12, 12, Art.Hex("#b77d87"));
+            pose.Fill(3, 3, 10, 11, Art.Hex("#d59ba0"));
+            pose.Fill(4, 13, 9, 2, Art.Hex("#e9b5b3"));
+            pose.Fill(5, 1, 1, 9, Art.Hex("#c9878d"));
+            pose.Fill(10, 5, 1, 7, Art.Hex("#c9878d"));
+
+            return pose.ToSprite(0.5f, 0f);
+        }
+
         static Color32 Shade(Color32 c, float k = 0.78f)
         {
             return new Color32((byte)(c.r * k), (byte)(c.g * k), (byte)(c.b * k), c.a);

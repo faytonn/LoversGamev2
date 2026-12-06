@@ -11,7 +11,7 @@ namespace LoversGame
         const int SR = 22050;
         const float MusicVolume = 0.32f;
 
-        public AudioClip Cozy, Dance, Romance;
+        public AudioClip Cozy, Dance, Romance, Morning;
 
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         AudioSource oneShot, music;
@@ -230,6 +230,9 @@ namespace LoversGame
             b = Buf(0.3f); Glide(b, 0, 260f, 160f, 0.08f, 0.16f); Glide(b, 0.11f, 240f, 150f, 0.08f, 0.13f); Add("door", b);
             b = Buf(0.35f); Hush(b, 0, 0.3f, 0.1f); Add("paper", b);
             b = Buf(0.2f); Glide(b, 0, 500f, 1100f, 0.14f, 0.1f); Add("pop", b);
+            b = Buf(0.09f);
+            Bell(b, 0f, 880f, 0.07f, 0.13f, 68f, 0.06f);
+            Add("clock", b);
         }
 
         static float[] MakeMeow()
@@ -272,6 +275,26 @@ namespace LoversGame
                         new[] { 46, 50, 53 }, new[] { 48, 52, 55 }, new[] { 53, 57, 60 }, new[] { 48, 52, 55 } },
                 new[] { 0, 1, 2, 3, 2, 1, 0, 1 }, new[] { 2, -1, 3, -1, 2, 1, 0, -1 },
                 Wave.Tri, 0.15f, false, Wave.Sine, 0.22f);
+
+            Morning = MakeMorningTheme();
+        }
+
+        static AudioClip MakeMorningTheme()
+        {
+            var notes = Buf(12f);
+            // A minor opens into C major over the same unhurried pulse.
+            int[][] chords = { new[] { 45, 57, 60, 64 }, new[] { 41, 57, 60, 65 },
+                new[] { 48, 55, 60, 64 }, new[] { 43, 55, 59, 62 } };
+            for (int i = 0; i < chords.Length; i++)
+            {
+                float start = i * 3f;
+                var chord = chords[i];
+                foreach (int pitch in chord)
+                    Note(notes, start, 2.85f, Midi(pitch), 0.062f, Wave.Sine, attack: 0.24f, release: 0.85f);
+                Bell(notes, start + 0.18f, Midi(chord[3] + 12), 2f, 0.12f, 2.8f, 0.09f);
+                if (i % 2 == 0) Bell(notes, start + 1.18f, Midi(chord[2] + 12), 1.65f, 0.09f, 2.8f, 0.08f);
+            }
+            return Make("morning by the window", notes);
         }
 
         static AudioClip Song(string name, float bpm, int[][] chords, int[] patA, int[] patB,

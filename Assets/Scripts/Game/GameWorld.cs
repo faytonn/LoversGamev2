@@ -373,7 +373,9 @@ namespace LoversGame
             Obj("Clock", Art.Cell(Art.TexFurniture, 6, 3), new Vector2(-22.0f, 7.5f), Sort.Ground + 10);
             Obj("Rug", Art.Rect(Art.TexFurniture, 84, 80, 24, 16), new Vector2(-22f, 4.45f), Sort.Ground + 10);
 
-            BedroomDoorI = AddInteract(new GameObject("BedroomDoor"), new Vector2(-22.5f, 3.15f), "Go outside", 0.8f, null, () => Run(GoOutside()), 1.0f);
+            BuildOpeningRoom();
+            BedroomDoorI = AddInteract(new GameObject("BedroomDoor"), new Vector2(-22.5f, 3.15f), "Go outside", 0.8f,
+                () => Quest != Quest.Intro, () => Run(GoOutside()), 1.0f);
         }
 
         // ======================= wedding island (ending) =======================
@@ -425,6 +427,7 @@ namespace LoversGame
         void BuildCharacters()
         {
             PlayerAnim = MakeChar("Player", WakePos, LookPlayer, false);
+            PlayerAnim.SeatedSprite = People.BuildSeated(LookPlayer);
             var col = PlayerAnim.gameObject.AddComponent<CapsuleCollider2D>();
             col.direction = CapsuleDirection2D.Horizontal;
             col.size = new Vector2(0.55f, 0.3f);

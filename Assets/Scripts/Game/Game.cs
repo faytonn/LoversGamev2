@@ -171,6 +171,7 @@ namespace LoversGame
                 CamOverride = new Vector2(23f + Mathf.Sin(Time.time * 0.08f) * 10f, 16f + Mathf.Sin(Time.time * 0.05f) * 3f);
 
             AnimateWater();
+            UpdateOpeningAtmosphere();
 
             bool free = State == GameState.Playing && !Paused && !busy;
             if (Player != null)
@@ -215,6 +216,11 @@ namespace LoversGame
         void LateUpdate()
         {
             if (Cam == null) return;
+            if (openingFrame.HasValue)
+            {
+                FrameOpeningRoom(openingFrame.Value);
+                return;
+            }
             if (State == GameState.Ending || State == GameState.Completed)
             {
                 float fit = Mathf.Max(WeddingBounds.height / 2f, WeddingBounds.width / (2f * Cam.aspect));
@@ -304,6 +310,8 @@ namespace LoversGame
             CamOverride = null;
             UI.Fade = 0f;
             UI.StoryText = null;
+            UI.StoryHint = false;
+            RecoverOpening();
             UI.HudVisible = State == GameState.Playing;
             if (Player != null) Player.SetScripted(false);
             if (PlayerAnim != null) PlayerAnim.Bounce = false;

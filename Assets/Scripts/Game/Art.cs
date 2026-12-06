@@ -23,6 +23,8 @@ namespace LoversGame
         public static Sprite Heart, Coin, Chocolate, Ring, Letter, Cat, Bow, StrawHat, ChefHat, Sparkle;
         public static Sprite Floor, WallStrip, Bench, Counter, Arch, Home, Shadow, Pixel;
         public static Sprite ShopAwning;
+        public static Sprite Curtain, CurtainRod, WindowLight, TeaCup;
+        public static Sprite CrumpledPaper, DiscardedShirt, DirtyPlate;
         public static Sprite[] Arrows;     // 0 up, 1 down, 2 left, 3 right
         public static Texture2D White, Panel, PanelPink, PanelPaper, PanelDark;
         public static Texture2D TexChar, TexChicken, TexGrass, TexBiome, TexFurniture, TexFences, TexWater, TexDirt,
@@ -320,6 +322,76 @@ namespace LoversGame
             ShopAwning = MakeShopAwning();
             Arch = MakeArch();
             Home = MakeHome();
+            BuildBedroomArt();
+        }
+
+        static void BuildBedroomArt()
+        {
+            var curtain = new PixelCanvas(6, 10);
+            curtain.Fill(0, 0, 6, 10, H("#a26e88"));
+            curtain.Fill(1, 1, 4, 8, H("#bd89a0"));
+            curtain.Fill(2, 1, 1, 8, H("#d9a5b6"));
+            curtain.Fill(4, 0, 1, 8, H("#af7892"));
+            Curtain = curtain.ToSprite(0.5f, 0.5f);
+
+            var rod = new PixelCanvas(22, 2);
+            rod.Fill(0, 0, 22, 1, H("#765347"));
+            rod.Fill(1, 1, 20, 1, H("#b08762"));
+            CurtainRod = rod.ToSprite(0.5f, 0f);
+
+            var beam = new PixelCanvas(48, 52);
+            for (int y = 0; y < 52; y++)
+            {
+                float height = y / 51f;
+                float center = Mathf.Lerp(14f, 36f, height);
+                float radius = Mathf.Lerp(13f, 5f, height);
+                float fade = Mathf.Clamp01((y + 1) / 8f);
+                for (int x = Mathf.CeilToInt(center - radius); x <= Mathf.FloorToInt(center + radius); x++)
+                {
+                    float distance = Mathf.Abs(x - center);
+                    int opacity = distance < radius * 0.55f ? 65 : 35;
+                    beam.Set(x, y, new Color32(255, 222, 157, (byte)(opacity * fade)));
+                }
+            }
+            WindowLight = beam.ToSprite(0f, 0f);
+
+            var cup = new PixelCanvas(8, 7);
+            cup.Fill(1, 0, 5, 6, H("#8b7482"));
+            cup.Outline(5, 2, 3, 3, H("#bd9aa0"));
+            cup.Fill(1, 1, 4, 4, H("#e8c8bc"));
+            cup.Fill(1, 5, 5, 2, H("#f9ded0"));
+            cup.Fill(2, 5, 3, 1, H("#af7e61"));
+            TeaCup = cup.ToSprite(0.5f, 0f);
+
+            var paper = new PixelCanvas(7, 6);
+            paper.Fill(1, 0, 5, 4, H("#ab8f83"));
+            paper.Fill(0, 1, 6, 3, H("#d5b9a2"));
+            paper.Fill(1, 2, 4, 3, H("#fff0cf"));
+            paper.Fill(2, 4, 3, 1, H("#fff8e4"));
+            paper.Fill(3, 2, 2, 1, H("#cbb195"));
+            paper.Set(5, 3, H("#ebd1b3"));
+            CrumpledPaper = paper.ToSprite(0.5f, 0.5f);
+
+            var shirt = new PixelCanvas(14, 9);
+            shirt.Fill(2, 1, 9, 7, H("#615d82"));
+            shirt.Fill(0, 4, 5, 4, H("#726d99"));
+            shirt.Fill(9, 3, 5, 4, H("#655f8b"));
+            shirt.Fill(3, 1, 7, 5, H("#9088af"));
+            shirt.Fill(4, 0, 7, 2, H("#776f99"));
+            shirt.Fill(5, 5, 3, 2, H("#554f76"));
+            shirt.Fill(1, 6, 3, 1, H("#aaa0c0"));
+            shirt.Fill(7, 2, 1, 3, H("#776f99"));
+            DiscardedShirt = shirt.ToSprite(0.5f, 0.5f);
+
+            var plate = new PixelCanvas(11, 7);
+            plate.Fill(2, 0, 7, 7, H("#a58c89"));
+            plate.Fill(0, 2, 11, 3, H("#a58c89"));
+            plate.Fill(1, 2, 9, 3, H("#f4ddd0"));
+            plate.Fill(2, 1, 7, 5, H("#f4ddd0"));
+            plate.Fill(3, 2, 5, 3, H("#d8b8a4"));
+            plate.Set(4, 3, H("#9b7955"));
+            plate.Set(7, 4, H("#aa8663"));
+            DirtyPlate = plate.ToSprite(0.5f, 0.5f);
         }
 
         static Texture2D MakePanel(Color32 border, Color32 hi, Color32 fill, Color32 shade)

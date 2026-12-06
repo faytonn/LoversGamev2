@@ -10,6 +10,8 @@ namespace LoversGame
     {
         public bool HudVisible;
         public float Fade = 1f;
+        public float OpeningShade;
+        public string OpeningHint;
         public string StoryText;
         public float StoryAlpha;
         public bool StoryHint;
@@ -42,6 +44,7 @@ namespace LoversGame
         float caretTimer;
 
         static Texture2D panelLight, panelPink, panelPinkHi, panelDark, panelPaper, panelGold, panelShape;
+        static Texture2D menuLogo;
 
         Game G { get { return Game.I; } }
 
@@ -105,6 +108,7 @@ namespace LoversGame
         static void EnsureTextures()
         {
             if (panelLight != null) return;
+            menuLogo = Resources.Load<Texture2D>("MenuLogo");
             panelLight = Nine("#3b2a3f", "#ffffff", "#fff6e9", "#ead6bd");
             panelPink = Nine("#7a2a4f", "#ffc2d6", "#ff7aa2", "#d9567f");
             panelPinkHi = Nine("#7a2a4f", "#ffe3ec", "#ff9cbb", "#e8739a");
@@ -292,9 +296,10 @@ namespace LoversGame
             bool playing = G.State == GameState.Playing;
             bool worldUi = playing && HudVisible && Fade < 0.5f;
 
+            if (OpeningShade > 0f) Box(0, 0, vw + 1, vh + 1, new Color(0.13f, 0.16f, 0.29f, OpeningShade));
             if (worldUi) DrawWorldLabels();
             DrawFloaters();
-            if (worldUi && !G.Busy && !G.Paused) DrawPrompt();
+            if ((worldUi || (G.InOpeningRoom && Fade < 0.5f)) && !G.Busy && !G.Paused) DrawPrompt();
             if (HudVisible && playing) DrawHud();
             if (G.Flower != null) DrawFlowerGame();
             if (G.DanceG != null) DrawDanceGame();
@@ -306,6 +311,8 @@ namespace LoversGame
 
             if (Fade > 0f) Box(0, 0, vw + 1, vh + 1, new Color(0f, 0f, 0f, Fade));
             if (!string.IsNullOrEmpty(StoryText)) DrawStory();
+            if (!G.Paused && !string.IsNullOrEmpty(OpeningHint) && G.Focus == null)
+                TextC(vw / 2f, vh - 20, OpeningHint, Cream, 1, 2);
             if (G.Dlg.Active && Fade > 0.5f) DrawDialogue();
 
             if (G.State == GameState.MainMenu) DrawMainMenu();
@@ -639,7 +646,8 @@ namespace LoversGame
 
         void DrawTitleCard()
         {
-            const string title = "EVERYTHING GONNA BE OKAY", subtitle = "IF YOU MARRY";
+            const string subtitle = "IF YOU MARRY";
+            string title = GameTitle.ToUpperInvariant();
             float top = Mathf.Floor(vh * 0.12f);
             int scale = TW(title, 2) <= vw - 12 ? 2 : 1;
             var accent = PinkLight;
@@ -653,12 +661,14 @@ namespace LoversGame
             if (StoryAlpha <= 0f) return;
             float opacity = Mathf.SmoothStep(0f, 1f, StoryAlpha);
             var c = new Color(1f, 0.96f, 0.9f, opacity);
-            int lines = Lines(StoryText, vw - 60, 2);
-            float y = Mathf.Floor(vh / 2f - lines * PixelFont.LineHeight);
-            TextWrap(30, y, vw - 60, StoryText, c, 2, true);
-            if (StoryHint && (int)(Time.unscaledTime * 2f) % 2 == 0)
+            float width = vw - 60;
+            int scale = width < 140f ? 1 : 2;
+            int lines = Lines(StoryText, width, scale);
+            float y = Mathf.Floor((vh - lines * PixelFont.LineHeight * scale) / 2f);
+            TextWrap(30, y, width, StoryText, c, scale, true);
+            if (StoryHint)
             {
-                string label = "Continue";
+                const string label = "Continue";
                 float kx = vw - 16 - TW(label) - 44;
                 float kw = KeyCap(kx, vh - 24, "Space");
                 Text(kx + kw + 4, vh - 22, label, Cream);
@@ -667,7 +677,7 @@ namespace LoversGame
 
         // ================= menus =================
 
-        const string GameTitle = "Everything Gonna Be Okay";
+        const string GameTitle = "Everything's Gonna Be Okay";
 
         void DrawTitle(float y, int scale = 2)
         {
@@ -686,7 +696,12 @@ namespace LoversGame
         {
             Box(0, 0, vw + 1, vh + 1, new Color(0.1f, 0.05f, 0.14f, 0.4f));
             float top = Mathf.Floor(vh * 0.16f);
-            DrawTitle(top);
+            if (menuLogo != null)
+            {
+                float width = Mathf.Min(416f, vw - 24f);
+                float height = width * menuLogo.height / menuLogo.width;
+                GUI.DrawTexture(R((vw - width) / 2f, top + (60f - height) / 2f, width, height), menuLogo, ScaleMode.ScaleToFit);
+            }
             float bw = 120, bx = Mathf.Floor((vw - bw) / 2f);
             if (!ShowControls)
             {
@@ -698,7 +713,6 @@ namespace LoversGame
                 if (Application.platform != RuntimePlatform.WebGLPlayer && Button(bx, y, bw, 20, "Quit", false)) Application.Quit();
             }
             else DrawControls(top + 64);
-            if (!ShowControls) TextC(vw / 2f, vh - 14, "a tiny cozy love story", Cream, 1, 2);
         }
 
         void DrawControls(float y)

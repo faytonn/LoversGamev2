@@ -79,25 +79,6 @@ namespace LoversGame
             Dlg.Clear();
         }
 
-        IEnumerator StoryLine(string text)
-        {
-            UI.StoryText = text;
-            UI.StoryAlpha = 0f;
-            while (UI.StoryAlpha < 1f) { yield return null; UI.StoryAlpha = Mathf.MoveTowards(UI.StoryAlpha, 1f, Time.deltaTime * 1.6f); }
-            UI.StoryHint = true;
-            float auto = 0f;
-            while (true)
-            {
-                yield return null;
-                if (AutoPlay) { auto += Time.deltaTime; if (auto > 0.1f) break; continue; }
-                if (AdvancePressed()) break;
-            }
-            UI.StoryHint = false;
-            Sfx.Play("blip", 0.6f);
-            while (UI.StoryAlpha > 0f) { yield return null; UI.StoryAlpha = Mathf.MoveTowards(UI.StoryAlpha, 0f, Time.deltaTime * 3f); }
-            UI.StoryText = null;
-        }
-
         static string Words(int n)
         {
             switch (n)
@@ -109,49 +90,11 @@ namespace LoversGame
             }
         }
 
-        // ================= Stage 1-2: opening + mom =================
-
-        IEnumerator IntroSeq()
-        {
-            SetQuestSilent(Quest.Intro);
-            UI.HudVisible = false;
-            UI.Fade = 1f;
-            Sfx.Music(null);
-            yield return Wait(0.5f);
-
-            yield return StoryLine("In this town, turning 21 means you have to get married.");
-            yield return StoryLine("If you don't choose who to marry, your family chooses for you.");
-            yield return StoryLine("Yesterday was your 21st birthday.");
-            yield return StoryLine("Mom already has someone in mind.");
-
-            Teleport(Player.transform, WakePos);
-            PlayerAnim.Face(Vector2.down);
-            Teleport(Mom.transform, MomStart);
-            CamOverride = null;
-            SetArea(RoomBounds);
-            SnapCamera();
-            Sfx.Music(Sfx.I.Cozy);
-            yield return Fade(0f, 1.2f);
-            UI.HudVisible = true;
-            yield return Wait(0.5f);
-
-            yield return MoveTo(Mom, WakePos + new Vector2(1.4f, -0.4f), 2.2f);
-            FaceEachOther(Mom);
-            yield return Say("Mom", "Good morning! You're 21 now.");
-            yield return Say("Mom", "You know what that means, right?");
-            yield return Say(ME, "Please don't say it...");
-            Mom.Bounce = true;
-            yield return Say("Mom", "You need to get married!");
-            Mom.Bounce = false;
-            yield return Say("Mom", "I've found a lovely girl named Clara. Go meet her!");
-            yield return Say(ME, "Of course you have...");
-            SetQuest(Quest.LeaveHome);
-        }
-
+        // ================= Home =================
         IEnumerator MomTalk()
         {
             FaceEachOther(Mom);
-            if (Quest <= Quest.TalkToFriend) yield return Say("Mom", "What are you waiting for? Clara won't meet herself!");
+            if (Quest <= Quest.TalkToFriend) yield return Say("Mom", "Clara's probably still in the square. Take your time.");
             else if (Quest < Quest.GiveChocolate) yield return Say("Mom", "So? Did you meet Clara? Tell me everything!");
             else if (RingOwned) yield return Say("Mom", "A RING?! Oh, I need to sit down.");
             else yield return Say("Mom", "I can already hear the wedding bells!");
@@ -161,12 +104,17 @@ namespace LoversGame
         {
             Sfx.Play("door");
             yield return Fade(1f, 0.35f);
+            if (InOpeningRoom) LeaveOpeningRoom();
             Teleport(Player.transform, HomeDoorOutside);
             PlayerAnim.Face(Vector2.down);
             SetArea(TownBounds);
             SnapCamera();
             yield return Fade(0f, 0.35f);
-            if (Quest == Quest.LeaveHome) SetQuest(Quest.TalkToFriend);
+            if (Quest == Quest.LeaveHome)
+            {
+                UI.HudVisible = true;
+                SetQuest(Quest.TalkToFriend);
+            }
         }
 
         IEnumerator GoInside()
@@ -187,13 +135,13 @@ namespace LoversGame
             FaceEachOther(Friend);
             if (Quest == Quest.TalkToFriend)
             {
-                yield return Say("Theo", "Hey! Didn't you just turn 21?");
-                yield return Say(ME, "Yeah, yesterday.");
-                yield return Ask("Theo", "So, are you married already?",
-                    "Not yet. I'm meeting Clara.", "Give me a minute!", "I'm working on it.");
-                if (Choice == 1) { yield return Say("Theo", "Tick tock, buddy."); yield return Say(ME, "I'm meeting a girl named Clara, okay?"); }
-                else if (Choice == 2) { yield return Say("Theo", "Working on who?"); yield return Say(ME, "Her name's Clara."); }
-                yield return Say("Theo", "Clara? Good luck!");
+                yield return Say("Theo", "Hey. Haven't seen you out here in a while.");
+                yield return Say(ME, "Mom talked me into a walk.");
+                yield return Ask("Theo", "A walk? Did she give you someone's name, too?",
+                    "I'm supposed to meet Clara.", "How did you know?", "I was going to get some air first.");
+                if (Choice == 1) { yield return Say("Theo", "She tries that with me, too."); yield return Say(ME, "It's Clara this time."); }
+                else if (Choice == 2) { yield return Say("Theo", "Fair. Who's she got in mind?"); yield return Say(ME, "Clara."); }
+                yield return Say("Theo", "Clara's nice. I think you'll get along.");
                 yield return Say("Theo", "By the way, she really likes flowers.");
                 yield return Say("Theo", "The Flower Field is just south-west of here.");
                 SetQuest(Quest.CollectFlowers);
@@ -708,7 +656,7 @@ namespace LoversGame
             mom2.Bounce = true;
             yield return Say("Mom", "Finally!");
             mom2.Bounce = false;
-            yield return Say(ME, "I was 21 for one day...");
+            yield return Say(ME, "You were right about Clara.");
             yield return Say("Mom", "And now, grandchildren!");
             yield return Say(ME, "Oh no.");
             yield return Wait(0.6f);
